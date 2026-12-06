@@ -64,13 +64,15 @@ func (decoder *sliceDecoder) Decode(ptr unsafe.Pointer, iter *Iterator) {
 }
 
 func (decoder *sliceDecoder) doDecode(ptr unsafe.Pointer, iter *Iterator) {
-	c := iter.nextToken()
 	sliceType := decoder.sliceType
-	if c == 'n' {
-		iter.skipThreeBytes('u', 'l', 'l')
+	if iter.ReadNil() {
 		sliceType.UnsafeSetNil(ptr)
 		return
 	}
+	if iter.Error != nil && iter.Error != io.EOF {
+		return
+	}
+	c := iter.nextToken()
 	if c != '[' {
 		iter.ReportError("decode slice", "expect [ or n, but found "+string([]byte{c}))
 		return

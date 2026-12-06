@@ -4,7 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
+	"testing"
 	"time"
+
+	jsoniter "github.com/json-iterator/go"
+	"github.com/stretchr/testify/require"
 )
 
 func init() {
@@ -129,4 +133,28 @@ func (c customKey) MarshalText() ([]byte, error) {
 func (c *customKey) UnmarshalText(value []byte) error {
 	*c = 1
 	return nil
+}
+
+func Test_unmarshal_preinitialized_map(t *testing.T) {
+	should := require.New(t)
+	original := map[string]interface{}{"keep": "yes"}
+
+	for _, input := range []string{"notjson", "nan", "none", "nil", "nullfoo"} {
+		got := map[string]interface{}{"keep": "yes"}
+		should.Error(jsoniter.Unmarshal([]byte(input), &got), input)
+		should.Equal(original, got, input)
+	}
+
+	nulled := map[string]interface{}{"keep": "yes"}
+	should.NoError(jsoniter.Unmarshal([]byte("null"), &nulled))
+	should.Nil(nulled)
+
+	spaced := map[string]interface{}{"keep": "yes"}
+	should.NoError(jsoniter.Unmarshal([]byte("null\n"), &spaced))
+	should.Nil(spaced)
+
+	decoded := map[string]interface{}{"keep": "yes"}
+	should.NoError(jsoniter.Unmarshal([]byte(`{"a":1}`), &decoded))
+	should.Equal("yes", decoded["keep"])
+	should.Equal(float64(1), decoded["a"])
 }

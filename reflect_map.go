@@ -152,13 +152,15 @@ type mapDecoder struct {
 
 func (decoder *mapDecoder) Decode(ptr unsafe.Pointer, iter *Iterator) {
 	mapType := decoder.mapType
-	c := iter.nextToken()
-	if c == 'n' {
-		iter.skipThreeBytes('u', 'l', 'l')
+	if iter.ReadNil() {
 		*(*unsafe.Pointer)(ptr) = nil
 		mapType.UnsafeSet(ptr, mapType.UnsafeNew())
 		return
 	}
+	if iter.Error != nil && iter.Error != io.EOF {
+		return
+	}
+	c := iter.nextToken()
 	if mapType.UnsafeIsNil(ptr) {
 		mapType.UnsafeSet(ptr, mapType.UnsafeMakeMap(0))
 	}

@@ -6,12 +6,31 @@ import "fmt"
 // returns whether it's a nil or not
 func (iter *Iterator) ReadNil() (ret bool) {
 	c := iter.nextToken()
-	if c == 'n' {
-		iter.skipThreeBytes('u', 'l', 'l') // null
+	if c != 'n' {
+		iter.unreadByte()
+		return false
+	}
+	iter.skipThreeBytes('u', 'l', 'l')
+	if iter.Error != nil {
+		return false
+	}
+	if !iter.nullWordEnded() {
+		iter.ReportError("ReadNil", "expect null")
+		return false
+	}
+	return true
+}
+
+func (iter *Iterator) nullWordEnded() bool {
+	if iter.head >= iter.tail {
 		return true
 	}
-	iter.unreadByte()
-	return false
+	switch iter.buf[iter.head] {
+	case ' ', '\n', '\t', '\r', ',', '}', ']':
+		return true
+	default:
+		return false
+	}
 }
 
 // ReadBool reads a json object as BoolValue
